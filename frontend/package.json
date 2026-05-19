@@ -8,7 +8,10 @@
     "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "build": "vite build && tsc -p tsconfig.electron.json",
     "start": "electron .",
-    "install-all": "npm install && cd electron && npm install"
+    "install-all": "npm install && cd electron && npm install",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@types/react": "^19.2.2",
@@ -21,9 +24,16 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
     "@types/node": "^20.0.0",
+    "@types/jest": "^29.5.14",
     "concurrently": "^8.0.0",
     "electron": "^26.0.0",
+    "identity-obj-proxy": "^3.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "ts-jest": "^29.2.5",
     "vite": "^5.0.0",
     "wait-on": "^7.0.0"
   }

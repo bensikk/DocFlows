@@ -1,0 +1,3 @@
+ALTER TABLE "Device"
+DROP COLUMN IF EXISTS "paperLevel",
+DROP COLUMN IF EXISTS "tonerLevel";

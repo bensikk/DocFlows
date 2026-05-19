@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react'
 import { AuthContext } from './AuthContext'
+import { useT } from './i18n'
 
 function Icon({ name }: { name: string }){
   switch(name){
@@ -7,10 +8,12 @@ function Icon({ name }: { name: string }){
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5"/><rect x="13" y="12" width="8" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.5"/></svg>)
     case 'documents':
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="1.5"/><path d="M14 2v6h6" stroke="currentColor" strokeWidth="1.5"/></svg>)
-    case 'notifications':
-      return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6 6 0 1 0-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h11z" stroke="currentColor" strokeWidth="1.3"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>)
     case 'devices':
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="6" width="20" height="12" rx="2" stroke="currentColor" strokeWidth="1.3"/><path d="M7 2v4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><path d="M17 2v4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>)
+    case 'acts':
+      return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="currentColor" strokeWidth="1.5"/><path d="M15 3v5h5" stroke="currentColor" strokeWidth="1.5"/><path d="M9 12h6M9 16h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>)
+    case 'reports':
+      return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 19h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><path d="M7 16V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><path d="M12 16V5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><path d="M17 16v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>)
     case 'profile':
       return (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="12" cy="7" r="4" stroke="currentColor" strokeWidth="1.3"/></svg>)
     case 'settings':
@@ -21,7 +24,8 @@ function Icon({ name }: { name: string }){
 }
 
 export default function Nav({ onSelect, active }: { onSelect: (s: string) => void, active?: string }){
-  const { role, token, setToken, user } = useContext(AuthContext) as any
+  const { role, user } = useContext(AuthContext) as any
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem('sidebar_collapsed') === '1' } catch(e){ return false }
@@ -34,12 +38,12 @@ export default function Nav({ onSelect, active }: { onSelect: (s: string) => voi
   }
 
   const items: Array<{ key:string; label:string }> = [
-    { key:'dashboard', label:'Панель' },
-    { key:'documents', label:'Документи' },
-    { key:'notifications', label:'Сповіщення' },
-    { key:'devices', label:'Техніка' },
-    { key:'profile', label:'Профіль' },
-    { key:'settings', label:'Налаштування' }
+    { key:'dashboard', label:t('Панель', 'Dashboard') },
+    { key:'documents', label:t('Документи', 'Documents') },
+    { key:'devices', label:t('Техніка', 'Devices') },
+    ...(role === 'ADMIN' || role === 'RESPONSIBLE' || role === 'MANAGEMENT' ? [{ key:'acts', label:t('Акти', 'Acts') }, { key:'reports', label:t('Звіти', 'Reports') }] : []),
+    { key:'profile', label:t('Профіль', 'Profile') },
+    { key:'settings', label:t('Налаштування', 'Settings') }
   ]
 
   const btn = (key:string, label:string) => (
@@ -61,7 +65,7 @@ export default function Nav({ onSelect, active }: { onSelect: (s: string) => voi
           <div className="avatar">{user && user.email ? user.email.charAt(0).toUpperCase() : 'G'}</div>
           <div className="acct-info">
             <div className="acct-email">{user && user.email ? user.email : 'Guest'}</div>
-            <div className="muted">Роль: {role || 'Guest'}</div>
+            <div className="muted">{t('Роль', 'Role')}: {role || 'Guest'}</div>
           </div>
         </div>
 
@@ -71,7 +75,7 @@ export default function Nav({ onSelect, active }: { onSelect: (s: string) => voi
             className="collapse-btn"
             onClick={toggleCollapsed}
             aria-pressed={collapsed}
-            title={collapsed ? 'Відкрити панель' : 'Сховати панель'}
+            title={collapsed ? t('Відкрити панель', 'Expand sidebar') : t('Сховати панель', 'Collapse sidebar')}
           >
             {/* chevron arrow: points left when expanded (rotated), points right when collapsed */}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -90,10 +94,6 @@ export default function Nav({ onSelect, active }: { onSelect: (s: string) => voi
           <div key={i.key} title={collapsed ? i.label : undefined}>{btn(i.key, i.label)}</div>
         ))}
       </nav>
-
-      <div className="sidebar-footer">
-        <button className="logout-btn" onClick={()=>{ setToken(null); }} aria-label="Sign out">Вийти</button>
-      </div>
     </div>
   )
 }

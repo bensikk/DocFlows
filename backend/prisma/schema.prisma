@@ -9,7 +9,26 @@ datasource db {
 
 enum Role {
   ADMIN
+  RESPONSIBLE
+  MANAGEMENT
   USER
+}
+
+enum DeviceLifecycleStatus {
+  IN_STOCK
+  ASSIGNED
+  IN_REPAIR
+  RETIRED
+}
+
+enum DeviceEventType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  TRANSFERRED
+  DOCUMENT_LINKED
+  ACT_CREATED
+  RETIRED
 }
 
 enum DocumentStatus {
@@ -19,24 +38,34 @@ enum DocumentStatus {
 }
 
 model User {
-  id        Int     @id @default(autoincrement())
-  email     String  @unique
-  password  String
-  role      Role    @default(USER)
+  id                 Int           @id @default(autoincrement())
+  email              String        @unique
+  password           String
+  role               Role          @default(USER)
   createdAt DateTime @default(now())
-  logs      Log[]
+  logs               Log[]
+  responsibleDevices Device[]      @relation("ResponsibleDevices")
+  deviceEvents       DeviceEvent[] @relation("DeviceEventActor")
+  createdActs        AssetAct[]    @relation("AssetActCreator")
 }
 
 model Device {
-  id          Int     @id @default(autoincrement())
-  name        String
-  inventoryNo String  @unique
-  type        String
-  location    String?
-  paperLevel  Int     @default(100)
-  tonerLevel  Int     @default(100)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                Int                   @id @default(autoincrement())
+  name              String
+  inventoryNo       String                @unique
+  type              String
+  location          String?
+  status            DeviceLifecycleStatus @default(IN_STOCK)
+  notes             String?
+  acquiredAt        DateTime              @default(now())
+  retiredAt         DateTime?
+  responsibleUserId Int?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  responsibleUser   User?                 @relation("ResponsibleDevices", fields: [responsibleUserId], references: [id])
+  documents         Document[]
+  acts              AssetAct[]
+  events            DeviceEvent[]
 }
 
 model DocumentType {
@@ -52,9 +81,49 @@ model Document {
   pages              Int
   title              String
   processNumber      String? // Номер провадження, когда тип = 'Справа'
+  deviceId           Int?
+  filePath           String?
   status             DocumentStatus  @default(IN_WORK)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
+  device             Device?         @relation(fields: [deviceId], references: [id])
+  events             DeviceEvent[]
+}
+
+model AssetAct {
+  id                Int      @id @default(autoincrement())
+  deviceId          Int
+  createdByUserId   Int?
+  title             String
+  actType           String   @default("TRANSFER")
+  location          String?
+  notes             String?
+  fromResponsibleId Int?
+  toResponsibleId   Int?
+  createdAt         DateTime @default(now())
+  device            Device   @relation(fields: [deviceId], references: [id])
+  createdBy         User?    @relation("AssetActCreator", fields: [createdByUserId], references: [id])
+  events            DeviceEvent[]
+}
+
+model DeviceEvent {
+  id                Int                   @id @default(autoincrement())
+  deviceId          Int
+  actorUserId       Int?
+  type              DeviceEventType
+  title             String
+  details           String?
+  fromStatus        DeviceLifecycleStatus?
+  toStatus          DeviceLifecycleStatus?
+  fromResponsibleId Int?
+  toResponsibleId   Int?
+  documentId        Int?
+  assetActId        Int?
+  createdAt         DateTime              @default(now())
+  device            Device                @relation(fields: [deviceId], references: [id])
+  actor             User?                 @relation("DeviceEventActor", fields: [actorUserId], references: [id])
+  document          Document?             @relation(fields: [documentId], references: [id])
+  assetAct          AssetAct?             @relation(fields: [assetActId], references: [id])
 }
 
 model Log {

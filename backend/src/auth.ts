@@ -28,10 +28,11 @@ export function authMiddleware(req: Request & { user?: any }, res: Response, nex
   }
 }
 
-export function requireRole(role: string) {
+export function requireRole(role: string | string[]) {
   return (req: Request & { user?: any }, res: Response, next: NextFunction) => {
     if (!req.user) return res.status(401).json({ error: 'No user' });
-    if (req.user.role !== role) return res.status(403).json({ error: 'Forbidden' });
+    const allowedRoles = Array.isArray(role) ? role : [role];
+    if (!allowedRoles.includes(req.user.role)) return res.status(403).json({ error: 'Forbidden' });
     next();
   };
 }

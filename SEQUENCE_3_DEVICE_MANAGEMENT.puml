@@ -1,0 +1,58 @@
+@startuml DocFlow_Sequence_3_DeviceManagement
+
+title Сценарій 3: Додавання та управління технікою в системі
+
+skinparam participant background #FFE4CC
+skinparam sequence backgroundColor #FAFAFA
+skinparam fontSize 14
+
+participant "Адміністратор" as ADMIN
+participant "Система DocFlow" as SYSTEM
+participant "База даних" as DB
+
+ADMIN -> SYSTEM: 1️⃣ Відкриває розділ "Техніка"
+activate SYSTEM
+
+SYSTEM -> SYSTEM: Завантажує список всієї техніки
+
+ADMIN -> SYSTEM: 2️⃣ Натискає "Додати нову техніку"
+SYSTEM -> SYSTEM: Показує форму для вводу
+
+ADMIN -> SYSTEM: 3️⃣ Заповнює:\nНазва, Номер, Тип, Розташування
+
+ADMIN -> SYSTEM: 4️⃣ Натискає "Створити"
+SYSTEM -> DB: ⚙️ Додає техніку
+activate DB
+DB -> DB: • Перевіряє унікальність номера\n• Записує техніку\n• Статус: "На складі"\n• Записує дату
+DB --> SYSTEM: ✓ Успішно
+deactivate DB
+
+SYSTEM --> ADMIN: 5️⃣ ✓ Техніка додана!
+
+SYSTEM -> SYSTEM: Оновляє список техніки
+
+ADMIN -> SYSTEM: 6️⃣ Клікає на техніку для деталей
+SYSTEM -> SYSTEM: Показує:\nПараметри, Статус, Історія
+
+ADMIN -> SYSTEM: 7️⃣ Натискає "Редагувати"
+SYSTEM -> SYSTEM: Показує форму для змін
+
+ADMIN -> SYSTEM: 8️⃣ Змінює розташування на "Кабінет 210"
+
+ADMIN -> SYSTEM: 9️⃣ Додає нотатку про переміщення
+
+ADMIN -> SYSTEM: 🔟 Натискає "Зберегти"
+SYSTEM -> DB: ⚙️ Оновлює дані
+activate DB
+DB -> DB: • Оновлює розташування\n• Оновлює нотатку\n• Записує змінені поля\n• Записує дату змін
+DB --> SYSTEM: ✓ Успішно
+deactivate DB
+
+SYSTEM --> ADMIN: 1️⃣1️⃣ ✓ Успіх! Дані оновлені
+
+SYSTEM -> SYSTEM: Оновляє список зі змінами
+
+ADMIN -> SYSTEM: 1️⃣2️⃣ Бачить оновлену техніку
+deactivate SYSTEM
+
+@enduml

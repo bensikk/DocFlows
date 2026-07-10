@@ -1,0 +1,41 @@
+@startuml DocFlow_Sequence_1_DeviceTransfer
+
+title Сценарій 1: Передача технічного ресурсу від однієї особи до іншої
+
+skinparam participant background #E8F4F8
+skinparam sequence backgroundColor #FAFAFA
+skinparam fontSize 14
+
+participant "Адміністратор" as ADMIN
+participant "Система DocFlow" as SYSTEM
+participant "База даних" as DB
+
+ADMIN -> SYSTEM: 1️⃣ Відкриває розділ "Техніка"
+activate SYSTEM
+
+SYSTEM -> SYSTEM: Завантажує список техніки
+
+ADMIN -> SYSTEM: 2️⃣ Вибирає комп'ютер або ноутбук
+SYSTEM -> SYSTEM: Показує деталі:\nмодель, номер, поточний власник
+
+ADMIN -> SYSTEM: 3️⃣ Натискає "Передати іншій особі"
+SYSTEM -> SYSTEM: Показує форму для вибору нового власника
+
+ADMIN -> SYSTEM: 4️⃣ Вибирає нового власника і додає причину
+SYSTEM -> DB: ⚙️ Зберігає передачу
+activate DB
+DB -> DB: • Створює акт передачі\n• Оновлює власника техніки\n• Записує в історію змін
+DB --> SYSTEM: ✓ Успішно
+deactivate DB
+
+SYSTEM -> SYSTEM: Генерує акт передачі (PDF)
+
+SYSTEM --> ADMIN: 5️⃣ ✓ Успіх!
+
+SYSTEM -> SYSTEM: Відправляє повідомлення новому власнику
+
+ADMIN -> SYSTEM: 6️⃣ Завантажує акт передачі
+SYSTEM --> ADMIN: Показує PDF з актом
+deactivate SYSTEM
+
+@enduml

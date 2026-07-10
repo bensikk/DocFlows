@@ -1,0 +1,40 @@
+@startuml DocFlow_Sequence_2_DocumentUpload
+
+title Сценарій 2: Завантаження документа до системи
+
+skinparam participant background #E8F8E8
+skinparam sequence backgroundColor #FAFAFA
+skinparam fontSize 14
+
+participant "Менеджер" as MANAGER
+participant "Система DocFlow" as SYSTEM
+participant "Сервер" as SERVER
+
+MANAGER -> SYSTEM: 1️⃣ Відкриває розділ "Документи"
+activate SYSTEM
+
+SYSTEM -> SYSTEM: Показує форму для завантаження
+
+MANAGER -> SYSTEM: 2️⃣ Заповнює:\nномер справи, тип, назва документа
+
+MANAGER -> SYSTEM: 3️⃣ Вибирає файл PDF зі своєї папки
+SYSTEM -> SYSTEM: Автоматично рахує сторінки в PDF
+
+MANAGER -> SYSTEM: 4️⃣ (Факультативно)\nВибирає техніку, до якої це стосується
+
+MANAGER -> SYSTEM: 5️⃣ Натискає "Завантажити"
+SYSTEM -> SERVER: ⚙️ Зберігає документ
+activate SERVER
+SERVER -> SERVER: • Записує інформацію\n• Зберігає PDF файл\n• Оновлює історію змін
+SERVER --> SYSTEM: ✓ Готово
+deactivate SERVER
+
+SYSTEM --> MANAGER: 6️⃣ ✓ Успішно завантажено!
+
+SYSTEM -> SYSTEM: Оновляє список документів\nЗмінює статус: "В роботі" → "Завершено"
+
+MANAGER -> SYSTEM: 7️⃣ Переглядає завантажений документ
+SYSTEM --> MANAGER: Показує PDF в системі
+deactivate SYSTEM
+
+@enduml

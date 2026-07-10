@@ -25,6 +25,8 @@ export default function Reports() {
   const [status, setStatus] = useState('')
   const [responsibleUserId, setResponsibleUserId] = useState('')
   const [error, setError] = useState('')
+  const [activeTab, setActiveTab] = useState<'devices' | 'documents'>('devices')
+  const [docs, setDocs] = useState<any[]>([])
 
   useEffect(() => {
     loadUsers()
@@ -33,6 +35,10 @@ export default function Reports() {
   useEffect(() => {
     loadReport()
   }, [search, status, responsibleUserId])
+
+  useEffect(() => {
+    if (activeTab === 'documents') loadDocuments()
+  }, [activeTab])
 
   async function loadUsers() {
     try {
@@ -59,12 +65,39 @@ export default function Reports() {
     }
   }
 
+  async function loadDocuments() {
+    try {
+      const resp = await api.get('/documents')
+      setDocs(resp.data)
+    } catch (e) {
+      console.error(e)
+      setDocs([])
+    }
+  }
+
+  function docsStats() {
+    const total = docs.length
+    const needD3 = docs.filter(d => d.status === 'IN_WORK').length
+    const done = docs.filter(d => d.status === 'DONE_D3').length
+    const errors = docs.filter(d => d.status === 'ERROR').length
+    const today = (() => {
+      const start = new Date(); start.setHours(0,0,0,0)
+      return docs.filter(d => d.status === 'DONE_D3' && new Date(d.updatedAt) >= start).length
+    })()
+    const withoutFile = docs.filter(d => !d.filePath).length
+    return { total, needD3, done, today, errors, withoutFile }
+  }
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1>{t('Звіти', 'Reports')}</h1>
           <div className="muted">{t('Інвентаризація, фільтрація активів та оперативна звітність.', 'Inventory, asset filtering, and operational reporting.')}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className={"btn " + (activeTab === 'devices' ? 'primary' : '')} onClick={()=>setActiveTab('devices')}>{t('Техніка','Devices')}</button>
+          <button className={"btn " + (activeTab === 'documents' ? 'primary' : '')} onClick={()=>setActiveTab('documents')}>{t('Документи','Documents')}</button>
         </div>
       </div>
 
@@ -91,7 +124,7 @@ export default function Reports() {
 
       {error ? <div className="card"><div className="muted">{error}</div></div> : null}
 
-      {report ? (
+      {activeTab === 'devices' && report ? (
         <>
           <div className="grid-4" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
             <div className="card stat-card"><div className="muted">{t('Усього активів', 'Total assets')}</div><h3>{report.summary.totalDevices}</h3></div>
@@ -164,6 +197,49 @@ export default function Reports() {
           </div>
         </>
       ) : null}
+
+      {activeTab === 'documents' && (
+        <>
+          <div className="grid-4" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+            {(() => {
+              const s = docsStats()
+              return (
+                <>
+                  <div className="card stat-card"><div className="muted">{t('Усього документів','Total documents')}</div><h3>{s.total}</h3></div>
+                  <div className="card stat-card"><div className="muted">{t('Потрібно прикріпити в Д-3','Need to attach to D-3')}</div><h3>{s.needD3}</h3></div>
+                  <div className="card stat-card"><div className="muted">{t('Вже в Д-3','Already in D-3')}</div><h3>{s.done}</h3></div>
+                  <div className="card stat-card"><div className="muted">{t('Прикріплено сьогодні','Attached today')}</div><h3>{s.today}</h3></div>
+                  <div className="card stat-card"><div className="muted">{t('Без файлу','Without file')}</div><h3>{s.withoutFile}</h3></div>
+                </>
+              )
+            })()}
+          </div>
+
+          <div className="card">
+            <h2>{t('Розподіл за типами', 'By type')}</h2>
+            <table className="table">
+              <thead><tr><th>{t('Тип','Type')}</th><th>{t('Кількість','Count')}</th></tr></thead>
+              <tbody>
+                {Object.entries(docs.reduce((acc: any, d: any) => { acc[d.type] = (acc[d.type] || 0) + 1; return acc }, {})).map(([type, count]) => (
+                  <tr key={type}><td>{type}</td><td>{count}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card card-table">
+            <h2>{t('Останні документи', 'Recent documents')}</h2>
+            <table className="table">
+              <thead><tr><th>{t('Назва','Title')}</th><th>{t('Тип','Type')}</th><th>{t('Статус','Status')}</th><th>{t('Дата','Date')}</th></tr></thead>
+              <tbody>
+                {docs.slice(0,50).map(d => (
+                  <tr key={d.id}><td style={{fontWeight:700}}>{d.title}</td><td>{d.type}</td><td>{d.status}</td><td>{new Date(d.updatedAt).toLocaleString(language==='en'?'en-GB':'uk-UA')}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   )
 }

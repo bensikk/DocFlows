@@ -40,8 +40,7 @@ export default function Nav({ onSelect, active }: { onSelect: (s: string) => voi
   const items: Array<{ key:string; label:string }> = [
     { key:'dashboard', label:t('Панель', 'Dashboard') },
     { key:'documents', label:t('Документи', 'Documents') },
-    { key:'devices', label:t('Техніка', 'Devices') },
-    ...(role === 'ADMIN' || role === 'RESPONSIBLE' || role === 'MANAGEMENT' ? [{ key:'acts', label:t('Акти', 'Acts') }, { key:'reports', label:t('Звіти', 'Reports') }] : []),
+    ...(role === 'ADMIN' ? [{ key:'devices', label:t('Техніка', 'Devices') }, { key:'acts', label:t('Акти', 'Acts') }, { key:'reports', label:t('Звіти', 'Reports') }] : []),
     { key:'profile', label:t('Профіль', 'Profile') },
     { key:'settings', label:t('Налаштування', 'Settings') }
   ]

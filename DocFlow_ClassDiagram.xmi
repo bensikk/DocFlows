@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<XMI xmi.version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:uml="http://www.omg.org/uml/3.0.0/uml.xsd">
+  <uml:Model xmi:id="DocFlowModel" name="DocFlow System">
+    <packagedElement xmi:type="uml:Package" xmi:id="pkg_data_model" name="Data Model">
+      
+      <!-- ENUMERATIONS -->
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_role" name="Role">
+        <ownedLiteral xmi:id="role_admin" name="ADMIN"/>
+        <ownedLiteral xmi:id="role_manager" name="MANAGER"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_device_status" name="DeviceLifecycleStatus">
+        <ownedLiteral xmi:id="status_in_stock" name="IN_STOCK"/>
+        <ownedLiteral xmi:id="status_assigned" name="ASSIGNED"/>
+        <ownedLiteral xmi:id="status_in_repair" name="IN_REPAIR"/>
+        <ownedLiteral xmi:id="status_retired" name="RETIRED"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_device_event_type" name="DeviceEventType">
+        <ownedLiteral xmi:id="event_created" name="CREATED"/>
+        <ownedLiteral xmi:id="event_updated" name="UPDATED"/>
+        <ownedLiteral xmi:id="event_status_changed" name="STATUS_CHANGED"/>
+        <ownedLiteral xmi:id="event_transferred" name="TRANSFERRED"/>
+        <ownedLiteral xmi:id="event_doc_linked" name="DOCUMENT_LINKED"/>
+        <ownedLiteral xmi:id="event_act_created" name="ACT_CREATED"/>
+        <ownedLiteral xmi:id="event_retired" name="RETIRED"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_document_status" name="DocumentStatus">
+        <ownedLiteral xmi:id="doc_status_in_work" name="IN_WORK"/>
+        <ownedLiteral xmi:id="doc_status_done" name="DONE_D3"/>
+        <ownedLiteral xmi:id="doc_status_error" name="ERROR"/>
+      </packagedElement>
+
+      <!-- USER CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_user" name="User">
+        <ownedAttribute xmi:id="attr_user_id" name="id" type="int" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_user_email" name="email" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_user_password" name="password" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_user_role" name="role" visibility="private" type="enum_role"/>
+        <ownedAttribute xmi:id="attr_user_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_user_get_logs" name="getLogs" visibility="public">
+          <ownedParameter xmi:id="param_user_logs" name="return" direction="return"/>
+        </ownedOperation>
+        <ownedOperation xmi:id="op_user_get_devices" name="getResponsibleDevices" visibility="public">
+          <ownedParameter xmi:id="param_user_devices" name="return" direction="return"/>
+        </ownedOperation>
+        <ownedOperation xmi:id="op_user_get_acts" name="getCreatedActs" visibility="public">
+          <ownedParameter xmi:id="param_user_acts" name="return" direction="return"/>
+        </ownedOperation>
+      </packagedElement>
+
+      <!-- DEVICE CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_device" name="Device">
+        <ownedAttribute xmi:id="attr_device_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_name" name="name" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_inventory_no" name="inventoryNo" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_type" name="type" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_location" name="location" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_status" name="status" visibility="private" type="enum_device_status"/>
+        <ownedAttribute xmi:id="attr_device_notes" name="notes" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_acquired_at" name="acquiredAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_retired_at" name="retiredAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_responsible_user_id" name="responsibleUserId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_device_updated_at" name="updatedAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_device_get_documents" name="getDocuments" visibility="public"/>
+        <ownedOperation xmi:id="op_device_get_acts" name="getActs" visibility="public"/>
+        <ownedOperation xmi:id="op_device_get_events" name="getEvents" visibility="public"/>
+      </packagedElement>
+
+      <!-- DOCUMENT CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_document" name="Document">
+        <ownedAttribute xmi:id="attr_document_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_case_number" name="caseNumber" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_type" name="type" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_type_id" name="typeId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_pages" name="pages" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_title" name="title" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_process_number" name="processNumber" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_device_id" name="deviceId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_file_path" name="filePath" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_status" name="status" visibility="private" type="enum_document_status"/>
+        <ownedAttribute xmi:id="attr_document_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_document_updated_at" name="updatedAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_document_get_device" name="getDevice" visibility="public"/>
+        <ownedOperation xmi:id="op_document_get_events" name="getEvents" visibility="public"/>
+      </packagedElement>
+
+      <!-- ASSET ACT CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_asset_act" name="AssetAct">
+        <ownedAttribute xmi:id="attr_act_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_device_id" name="deviceId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_created_by_user_id" name="createdByUserId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_title" name="title" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_type" name="actType" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_location" name="location" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_notes" name="notes" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_from_responsible_id" name="fromResponsibleId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_to_responsible_id" name="toResponsibleId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_act_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_act_get_device" name="getDevice" visibility="public"/>
+        <ownedOperation xmi:id="op_act_get_created_by" name="getCreatedBy" visibility="public"/>
+        <ownedOperation xmi:id="op_act_get_events" name="getEvents" visibility="public"/>
+      </packagedElement>
+
+      <!-- DEVICE EVENT CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_device_event" name="DeviceEvent">
+        <ownedAttribute xmi:id="attr_event_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_device_id" name="deviceId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_actor_user_id" name="actorUserId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_type" name="type" visibility="private" type="enum_device_event_type"/>
+        <ownedAttribute xmi:id="attr_event_title" name="title" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_details" name="details" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_from_status" name="fromStatus" visibility="private" type="enum_device_status"/>
+        <ownedAttribute xmi:id="attr_event_to_status" name="toStatus" visibility="private" type="enum_device_status"/>
+        <ownedAttribute xmi:id="attr_event_from_responsible_id" name="fromResponsibleId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_to_responsible_id" name="toResponsibleId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_document_id" name="documentId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_asset_act_id" name="assetActId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_event_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_event_get_device" name="getDevice" visibility="public"/>
+        <ownedOperation xmi:id="op_event_get_actor" name="getActor" visibility="public"/>
+        <ownedOperation xmi:id="op_event_get_document" name="getDocument" visibility="public"/>
+        <ownedOperation xmi:id="op_event_get_asset_act" name="getAssetAct" visibility="public"/>
+      </packagedElement>
+
+      <!-- LOG CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_log" name="Log">
+        <ownedAttribute xmi:id="attr_log_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_log_user_id" name="userId" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_log_action" name="action" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_log_meta" name="meta" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_log_created_at" name="createdAt" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedOperation xmi:id="op_log_get_user" name="getUser" visibility="public"/>
+      </packagedElement>
+
+      <!-- DOCUMENT TYPE CLASS -->
+      <packagedElement xmi:type="uml:Class" xmi:id="class_document_type" name="DocumentType">
+        <ownedAttribute xmi:id="attr_doctype_id" name="id" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:id="attr_doctype_name" name="name" visibility="private">
+          <type xmi:type="uml:PrimitiveType"/>
+        </ownedAttribute>
+      </packagedElement>
+
+      <!-- ASSOCIATIONS -->
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_user_device" name="user_responsible_devices">
+        <ownedEnd xmi:id="assoc_end_user1" type="class_user" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_device1" type="class_device" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_user_act" name="user_creates_acts">
+        <ownedEnd xmi:id="assoc_end_user2" type="class_user" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_act1" type="class_asset_act" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_user_event" name="user_performs_events">
+        <ownedEnd xmi:id="assoc_end_user3" type="class_user" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_event1" type="class_device_event" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_user_log" name="user_generates_logs">
+        <ownedEnd xmi:id="assoc_end_user4" type="class_user" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_log1" type="class_log" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_device_document" name="device_contains_documents">
+        <ownedEnd xmi:id="assoc_end_device2" type="class_device" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_doc1" type="class_document" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_device_act" name="device_transferred_by_acts">
+        <ownedEnd xmi:id="assoc_end_device3" type="class_device" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_act2" type="class_asset_act" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_device_event" name="device_has_events">
+        <ownedEnd xmi:id="assoc_end_device4" type="class_device" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_event2" type="class_device_event" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_doc_device" name="document_references_device">
+        <ownedEnd xmi:id="assoc_end_doc2" type="class_document" multiplicity="0..1"/>
+        <ownedEnd xmi:id="assoc_end_device5" type="class_device" multiplicity="1"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_doc_event" name="document_has_events">
+        <ownedEnd xmi:id="assoc_end_doc3" type="class_document" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_event3" type="class_device_event" multiplicity="0..*"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_act_event" name="assetact_creates_events">
+        <ownedEnd xmi:id="assoc_end_act3" type="class_asset_act" multiplicity="1"/>
+        <ownedEnd xmi:id="assoc_end_event4" type="class_device_event" multiplicity="0..*"/>
+      </packagedElement>
+
+    </packagedElement>
+  </uml:Model>
+</XMI>

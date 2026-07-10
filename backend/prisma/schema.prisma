@@ -8,10 +8,8 @@ datasource db {
 }
 
 enum Role {
-  ADMIN
-  RESPONSIBLE
-  MANAGEMENT
-  USER
+  ADMIN    // Адміністратор - управління всім: користувачі, пристрої, документи
+  MANAGER  // Менеджер - управління документообігом
 }
 
 enum DeviceLifecycleStatus {
@@ -41,7 +39,7 @@ model User {
   id                 Int           @id @default(autoincrement())
   email              String        @unique
   password           String
-  role               Role          @default(USER)
+  role               Role          @default(ADMIN)
   createdAt DateTime @default(now())
   logs               Log[]
   responsibleDevices Device[]      @relation("ResponsibleDevices")

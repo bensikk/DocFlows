@@ -1,0 +1,71 @@
+@startuml DocFlow_UseCases
+
+title DocFlow - Use Case Diagram (ADMIN + MANAGER)
+
+skinparam actorBackgroundColor #FFE4B5
+skinparam actorBorderColor #FF8C00
+skinparam packageBackgroundColor #E8F4F8
+skinparam packageBorderColor #4A90E2
+skinparam backgroundColor #FAFAFA
+
+left to right direction
+
+actor "ADMIN" as ADMIN
+actor "MANAGER" as MANAGER
+
+package "DocFlow System" #E8F4F8 {
+  
+  package "User Management" #FFF9E6 {
+    usecase "Додати користувача" as UC_CREATE_USER
+    usecase "Видалити користувача" as UC_DELETE_USER
+  }
+
+  package "Device Management" #FFF9E6 {
+    usecase "Додати техніку" as UC_CREATE_DEVICE
+    usecase "Редагувати дані" as UC_EDIT_DEVICE
+    usecase "Передати техніку" as UC_TRANSFER_DEVICE
+  }
+
+  package "Document Management" #E8F8E8 {
+    usecase "Завантажити документ" as UC_UPLOAD_DOC
+    usecase "Масовий імпорт" as UC_BULK_IMPORT
+    usecase "Редагувати статус" as UC_EDIT_STATUS
+    usecase "Видалити документ" as UC_DELETE_DOC
+  }
+
+  package "Reports & Acts" #FFF9E6 {
+    usecase "Перегляд звітів" as UC_REPORTS
+    usecase "Управління актами" as UC_ACTS
+  }
+
+  usecase "Переглянути профіль" as UC_PROFILE
+}
+
+ADMIN --> UC_CREATE_USER
+ADMIN --> UC_DELETE_USER
+ADMIN --> UC_CREATE_DEVICE
+ADMIN --> UC_EDIT_DEVICE
+ADMIN --> UC_TRANSFER_DEVICE
+ADMIN --> UC_UPLOAD_DOC
+ADMIN --> UC_BULK_IMPORT
+ADMIN --> UC_EDIT_STATUS
+ADMIN --> UC_DELETE_DOC
+ADMIN --> UC_REPORTS
+ADMIN --> UC_ACTS
+ADMIN --> UC_PROFILE
+
+MANAGER --> UC_UPLOAD_DOC
+MANAGER --> UC_BULK_IMPORT
+MANAGER --> UC_EDIT_STATUS
+MANAGER --> UC_DELETE_DOC
+MANAGER --> UC_PROFILE
+
+note bottom of UC_CREATE_USER
+  Тільки ADMIN
+end note
+
+note bottom of UC_UPLOAD_DOC
+  ADMIN + MANAGER
+end note
+
+@enduml

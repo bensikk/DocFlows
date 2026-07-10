@@ -21,6 +21,7 @@ function getStoredString<T extends string>(key: string, fallback: T): T {
 
 export default function Settings({ onLogout }: { onLogout: () => void }) {
   const { t } = useT()
+  const electronAPI = (window as any).electronAPI
 
   const START_PAGE_OPTIONS: Array<{ value: StartPage; label: string }> = [
     { value: 'dashboard', label: t('Панель', 'Dashboard') },
@@ -34,6 +35,7 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(getStoredBoolean('sidebar_collapsed', false))
   const [language, setLanguage] = useState<UiLanguage>(normalizeLanguage(getStoredString('ui_language', 'uk')))
   const [dashboardRefreshSeconds, setDashboardRefreshSeconds] = useState<string>(getStoredString('dashboard_refresh_seconds', '0'))
+  const [fileSaveFolder, setFileSaveFolder] = useState<string>(getStoredString('file_save_folder', ''))
   const [savedMessage, setSavedMessage] = useState('')
 
   function saveSettings() {
@@ -42,6 +44,7 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
       localStorage.setItem('sidebar_collapsed', sidebarCollapsed ? '1' : '0')
       setUiLanguage(language)
       localStorage.setItem('dashboard_refresh_seconds', dashboardRefreshSeconds)
+      localStorage.setItem('file_save_folder', fileSaveFolder)
       setSavedMessage(t('Налаштування збережено', 'Settings saved'))
     } catch (e) {
       setSavedMessage(t('Не вдалося зберегти налаштування', 'Failed to save settings'))
@@ -53,7 +56,17 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
     setSidebarCollapsed(false)
     setLanguage('uk')
     setDashboardRefreshSeconds('0')
+    setFileSaveFolder('')
     setSavedMessage(t('Скинуто до значень за замовчуванням. Натисніть «Зберегти».', 'Reset to defaults. Click "Save".'))
+  }
+
+  async function chooseFolder() {
+    if (!electronAPI?.chooseSaveFolder) {
+      setSavedMessage(t('Вибір папки доступний тільки в Electron.', 'Folder picking is available only in Electron.'))
+      return
+    }
+    const folder = await electronAPI.chooseSaveFolder()
+    if (folder) setFileSaveFolder(folder)
   }
 
   return (
@@ -90,6 +103,15 @@ export default function Settings({ onLogout }: { onLogout: () => void }) {
           <option value="30">30</option>
           <option value="60">60</option>
         </select>
+
+        <label>{t('Папка для збереження файлів', 'Folder for saving files')}</label>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <input value={fileSaveFolder} onChange={(e) => setFileSaveFolder(e.target.value)} placeholder={t('Напр. C:\\Docs\\Scans', 'e.g. C:\\Docs\\Scans')} style={{ marginBottom: 0, flex: 1 }} />
+          <button type="button" className="btn" onClick={chooseFolder}>{t('Обрати', 'Choose')}</button>
+        </div>
+        <div className="muted" style={{ marginTop: -4, marginBottom: 12 }}>
+          {t('Файли будуть зберігатися в цю папку і відкриватися автоматично після завантаження.', 'Files will be saved to this folder and opened automatically after upload.')}
+        </div>
 
         <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
           <button type="button" className="btn primary" onClick={saveSettings}>{t('Зберегти', 'Save')}</button>

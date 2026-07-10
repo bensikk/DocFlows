@@ -6,16 +6,20 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcrypt';
 import { generateToken, authMiddleware, requireRole } from './auth';
 import multer from 'multer';
+import path from 'path';
+import fs from 'fs/promises';
 
 const upload = multer({ dest: 'uploads/' });
+const uploadsDir = path.resolve('uploads');
 
 dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
-const ASSET_WRITE_ROLES = ['ADMIN', 'RESPONSIBLE'];
-const REPORT_READ_ROLES = ['ADMIN', 'RESPONSIBLE', 'MANAGEMENT'];
+const ADMIN_ONLY = ['ADMIN'];
+const DOCUMENT_ROLES = ['ADMIN', 'MANAGER'];
 const DEVICE_STATUSES = ['IN_STOCK', 'ASSIGNED', 'IN_REPAIR', 'RETIRED'];
+const DOCUMENT_STATUSES = ['IN_WORK', 'DONE_D3', 'ERROR'];
 
 type AuthedRequest = Request & { user?: any };
 
@@ -80,6 +84,11 @@ function buildTransferDocumentTitle(device: any, nextResponsible: any) {
   return `Акт прийому-передачі ${device.name} (${device.inventoryNo}) -> ${nextResponsible.email}`;
 }
 
+function buildRepairActTitle(device: any) {
+  const inv = device.inventoryNo ? `(${device.inventoryNo})` : '';
+  return `Акт відправки в ремонт ${device.name} ${inv}`;
+}
+
 function buildAssetActFilters(query: Record<string, any>) {
   const where: Record<string, any> = {};
   const search = typeof query.search === 'string' ? query.search.trim() : '';
@@ -109,17 +118,41 @@ app.post('/auth/login', async (req: Request, res: Response) => {
   res.json({ token });
 });
 
-// register: open registration creates USER role. To create ADMIN use DB or seed.
+// Public registration disabled. Admins should create users via admin UI/API.
 app.post('/auth/register', async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'email and password required' });
-  const exists = await prisma.user.findUnique({ where: { email } });
-  if (exists) return res.status(400).json({ error: 'User exists' });
-  const hashed = await bcrypt.hash(password, 10);
-  const user = await prisma.user.create({ data: { email, password: hashed, role: 'USER' } });
-  const token = generateToken({ userId: user.id, role: user.role });
-  res.json({ token });
-});
+  res.status(404).json({ error: 'Registration is disabled' })
+})
+
+// Admin can create users with specified role
+app.post('/users', authMiddleware, requireRole(['ADMIN']), async (req: AuthedRequest, res: Response) => {
+  const { email, password, role } = req.body
+  if (!email || !password || !role) return res.status(400).json({ error: 'email, password and role are required' })
+  const exists = await prisma.user.findUnique({ where: { email } })
+  if (exists) return res.status(400).json({ error: 'User exists' })
+  const hashed = await bcrypt.hash(password, 10)
+  const user = await prisma.user.create({ data: { email, password: hashed, role } as any })
+  await prisma.log.create({ data: { userId: req.user.userId, action: 'admin_create_user', meta: JSON.stringify({ id: user.id, email: user.email, role: user.role }) } })
+  res.json({ id: user.id, email: user.email, role: user.role })
+})
+
+// Delete user (admin only). Nullify relations before delete to avoid FK errors.
+app.delete('/users/:id', authMiddleware, requireRole(['ADMIN']), async (req: AuthedRequest, res: Response) => {
+  const id = Number(req.params.id)
+  const user = await prisma.user.findUnique({ where: { id } })
+  if (!user) return res.status(404).json({ error: 'User not found' })
+  if (req.user.userId === id) return res.status(400).json({ error: 'Cannot delete self' })
+
+  await prisma.$transaction(async (tx) => {
+    await tx.log.create({ data: { userId: req.user.userId, action: 'admin_delete_user', meta: JSON.stringify({ deletedUserId: id, deletedEmail: user.email }) } })
+    await tx.device.updateMany({ where: { responsibleUserId: id }, data: { responsibleUserId: null } })
+    await tx.assetAct.updateMany({ where: { createdByUserId: id }, data: { createdByUserId: null } })
+    await tx.deviceEvent.updateMany({ where: { actorUserId: id }, data: { actorUserId: null } })
+    await tx.log.deleteMany({ where: { userId: id } })
+    await tx.user.delete({ where: { id } })
+  })
+
+  res.json({ ok: true })
+})
 
 // me: get current user info
 app.get('/auth/me', authMiddleware, async (req: AuthedRequest, res: Response) => {
@@ -129,7 +162,7 @@ app.get('/auth/me', authMiddleware, async (req: AuthedRequest, res: Response) =>
   res.json(rest);
 });
 
-app.get('/users', authMiddleware, requireRole(REPORT_READ_ROLES), async (req: AuthedRequest, res: Response) => {
+app.get('/users', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const users = await prisma.user.findMany({
     orderBy: { email: 'asc' },
     select: { id: true, email: true, role: true, createdAt: true },
@@ -138,7 +171,7 @@ app.get('/users', authMiddleware, requireRole(REPORT_READ_ROLES), async (req: Au
 });
 
 // Devices CRUD
-app.post('/devices', authMiddleware, requireRole(ASSET_WRITE_ROLES), async (req: AuthedRequest, res: Response) => {
+app.post('/devices', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const data = sanitizeDevicePayload(req.body || {});
   if (!data.name || !data.inventoryNo || !data.type) {
     return res.status(400).json({ error: 'name, inventoryNo and type are required' });
@@ -199,7 +232,7 @@ app.get('/devices/:id/history', authMiddleware, async (req: AuthedRequest, res: 
 });
 
 // Update device
-app.put('/devices/:id', authMiddleware, requireRole(ASSET_WRITE_ROLES), async (req: AuthedRequest, res: Response) => {
+app.put('/devices/:id', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const id = Number(req.params.id);
   const previous = await prisma.device.findUnique({ where: { id } });
   if (!previous) return res.status(404).json({ error: 'Device not found' });
@@ -222,6 +255,32 @@ app.put('/devices/:id', authMiddleware, requireRole(ASSET_WRITE_ROLES), async (r
       fromResponsibleId: previous.responsibleUserId,
       toResponsibleId: updated.responsibleUserId,
     });
+    // If device was moved to IN_REPAIR, create an AssetAct (repair act) and a related event
+    if (previous.status !== 'IN_REPAIR' && updated.status === 'IN_REPAIR') {
+      const assetAct = await tx.assetAct.create({
+        data: {
+          deviceId: updated.id,
+          createdByUserId: req.user.userId,
+          title: buildRepairActTitle(updated),
+          actType: 'REPAIR',
+          location: updated.location || null,
+          notes: data.notes || null,
+          fromResponsibleId: previous.responsibleUserId || null,
+          toResponsibleId: null,
+        },
+      });
+
+      await createDeviceEvent(tx, {
+        deviceId: updated.id,
+        actorUserId: req.user.userId,
+        type: 'ACT_CREATED',
+        title: `Створено акт ремонту для пристрою ${updated.name}`,
+        details: assetAct.title,
+        assetActId: assetAct.id,
+        fromResponsibleId: previous.responsibleUserId || null,
+        toResponsibleId: null,
+      });
+    }
     await tx.log.create({ data: { userId: req.user.userId, action: 'update_device', meta: JSON.stringify({ id, data }) } });
     return updated;
   });
@@ -229,7 +288,7 @@ app.put('/devices/:id', authMiddleware, requireRole(ASSET_WRITE_ROLES), async (r
   res.json(device);
 });
 
-app.post('/devices/:id/transfer', authMiddleware, requireRole(ASSET_WRITE_ROLES), async (req: AuthedRequest, res: Response) => {
+app.post('/devices/:id/transfer', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const id = Number(req.params.id);
   const responsibleUserId = Number(req.body.responsibleUserId);
   const location = typeof req.body.location === 'string' ? req.body.location.trim() : undefined;
@@ -308,7 +367,7 @@ app.post('/devices/:id/transfer', authMiddleware, requireRole(ASSET_WRITE_ROLES)
 });
 
 // Delete device
-app.delete('/devices/:id', authMiddleware, requireRole('ADMIN'), async (req: AuthedRequest, res: Response) => {
+app.delete('/devices/:id', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const id = Number(req.params.id);
   await prisma.device.delete({ where: { id } });
   await prisma.log.create({ data: { userId: req.user.userId, action: 'delete_device', meta: JSON.stringify({ id }) } });
@@ -316,8 +375,9 @@ app.delete('/devices/:id', authMiddleware, requireRole('ADMIN'), async (req: Aut
 });
 
 // Documents CRUD
-app.post('/documents', authMiddleware, async (req: AuthedRequest, res: Response) => {
+app.post('/documents', authMiddleware, requireRole(DOCUMENT_ROLES), async (req: AuthedRequest, res: Response) => {
   const { caseNumber, type, pages, processNumber, deviceId } = req.body;
+  const status = typeof req.body.status === 'string' && DOCUMENT_STATUSES.includes(req.body.status) ? req.body.status : undefined;
   const title = `${caseNumber} ${type} ${pages}стр`;
   const doc = await prisma.$transaction(async (tx) => {
     const created = await tx.document.create({
@@ -328,6 +388,7 @@ app.post('/documents', authMiddleware, async (req: AuthedRequest, res: Response)
         title,
         processNumber,
         deviceId: deviceId ? Number(deviceId) : null,
+        ...(status ? { status } : {}),
       },
     });
 
@@ -349,13 +410,60 @@ app.post('/documents', authMiddleware, async (req: AuthedRequest, res: Response)
 });
 
 // Upload scanned document file
-app.post('/documents/:id/upload', authMiddleware, upload.single('file'), async (req: AuthedRequest, res: Response) => {
+app.post('/documents/:id/upload', authMiddleware, requireRole(DOCUMENT_ROLES), upload.single('file'), async (req: AuthedRequest, res: Response) => {
   const id = Number(req.params.id);
   if (!req.file) return res.status(400).json({ error: 'No file' });
-  const path = req.file.path;
-  await prisma.document.update({ where: { id }, data: { filePath: path } });
-  await prisma.log.create({ data: { userId: req.user.userId, action: 'upload_document', meta: JSON.stringify({ id, path }) } });
-  res.json({ ok: true, path });
+  const targetDir = typeof req.body.targetDir === 'string' && req.body.targetDir.trim() ? path.resolve(req.body.targetDir.trim()) : uploadsDir;
+  const originalExt = path.extname(req.file.originalname || '');
+  const storedName = `${id}-${Date.now()}${originalExt}`;
+  const targetPath = path.join(targetDir, storedName);
+  await fs.mkdir(targetDir, { recursive: true });
+  await fs.copyFile(req.file.path, targetPath);
+  await fs.unlink(req.file.path).catch(() => undefined);
+  await prisma.document.update({ where: { id }, data: { filePath: targetPath } });
+  await prisma.log.create({ data: { userId: req.user.userId, action: 'upload_document', meta: JSON.stringify({ id, path: targetPath }) } });
+  res.json({ ok: true, path: targetPath });
+});
+
+app.get('/documents/:id/file', authMiddleware, async (req: AuthedRequest, res: Response) => {
+  const id = Number(req.params.id);
+  const doc = await prisma.document.findUnique({ where: { id } });
+  if (!doc?.filePath) return res.status(404).json({ error: 'File not found' });
+  const absolutePath = path.isAbsolute(doc.filePath) ? doc.filePath : path.resolve(doc.filePath);
+  return res.sendFile(absolutePath, (err) => {
+    if (err) res.status(404).json({ error: 'File not found' });
+  });
+});
+
+app.delete('/documents/:id', authMiddleware, requireRole(DOCUMENT_ROLES), async (req: AuthedRequest, res: Response) => {
+  const id = Number(req.params.id);
+  const doc = await prisma.document.findUnique({ where: { id } });
+  if (!doc) return res.status(404).json({ error: 'Document not found' });
+
+  const filePath = doc.filePath ? (path.isAbsolute(doc.filePath) ? doc.filePath : path.resolve(doc.filePath)) : null;
+  let fileDeleted = false;
+
+  if (filePath) {
+    try {
+      await fs.unlink(filePath);
+      fileDeleted = true;
+    } catch (error: any) {
+      if (error?.code !== 'ENOENT') {
+        console.error('Failed to delete document file', filePath, error);
+      }
+    }
+  }
+
+  await prisma.document.delete({ where: { id } });
+  await prisma.log.create({
+    data: {
+      userId: req.user.userId,
+      action: 'delete_document',
+      meta: JSON.stringify({ id, filePath, fileDeleted }),
+    },
+  });
+
+  res.json({ ok: true, fileDeleted });
 });
 
 app.get('/documents', authMiddleware, async (req: AuthedRequest, res: Response) => {
@@ -381,7 +489,7 @@ app.get('/documents', authMiddleware, async (req: AuthedRequest, res: Response) 
   res.json(docs);
 });
 
-app.get('/asset-acts', authMiddleware, requireRole(REPORT_READ_ROLES), async (req: AuthedRequest, res: Response) => {
+app.get('/asset-acts', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const where = buildAssetActFilters(req.query as Record<string, any>);
   const acts = await prisma.assetAct.findMany({
     where,
@@ -391,7 +499,33 @@ app.get('/asset-acts', authMiddleware, requireRole(REPORT_READ_ROLES), async (re
       createdBy: { select: { id: true, email: true, role: true } },
     },
   });
-  res.json(acts);
+  // For each act, try to find the first device event after act.createdAt that set device to ASSIGNED (returned to work)
+  const actsWithReturn = await Promise.all(acts.map(async (act) => {
+    const returnedEvent = await prisma.deviceEvent.findFirst({
+      where: {
+        deviceId: act.deviceId,
+        toStatus: 'ASSIGNED',
+        createdAt: { gte: act.createdAt },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return { ...act, returnedAt: returnedEvent ? returnedEvent.createdAt : null } as any;
+  }));
+
+  res.json(actsWithReturn);
+});
+
+// Delete an asset act
+app.delete('/asset-acts/:id', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
+  const id = Number(req.params.id);
+  const act = await prisma.assetAct.findUnique({ where: { id } });
+  if (!act) return res.status(404).json({ error: 'Act not found' });
+
+  // remove any device events that reference this act
+  await prisma.deviceEvent.deleteMany({ where: { assetActId: id } });
+  await prisma.assetAct.delete({ where: { id } });
+  await prisma.log.create({ data: { userId: req.user.userId, action: 'delete_asset_act', meta: JSON.stringify({ id }) } });
+  res.json({ ok: true });
 });
 
 app.put('/documents/:id/status', authMiddleware, async (req: AuthedRequest, res: Response) => {
@@ -402,7 +536,7 @@ app.put('/documents/:id/status', authMiddleware, async (req: AuthedRequest, res:
   res.json(doc);
 });
 
-app.get('/reports/inventory', authMiddleware, requireRole(REPORT_READ_ROLES), async (req: AuthedRequest, res: Response) => {
+app.get('/reports/inventory', authMiddleware, requireRole(ADMIN_ONLY), async (req: AuthedRequest, res: Response) => {
   const where = buildDeviceFilters(req.query as Record<string, any>);
   const devices = await prisma.device.findMany({
     where,

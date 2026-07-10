@@ -1,0 +1,231 @@
+@startuml DocFlow_ClassDiagram_Detailed
+
+title DocFlow - Детальна діаграма класів
+
+skinparam classBackgroundColor #E8F4F8
+skinparam classBorderColor #4A90E2
+skinparam classArrowColor #FF8C00
+skinparam backgroundColor #FAFAFA
+skinparam classAttributeIconSize 0
+
+' ============================================
+' ENUMERATIONS
+' ============================================
+
+enum Role {
+  ADMIN
+  MANAGER
+}
+
+enum DeviceLifecycleStatus {
+  IN_STOCK
+  ASSIGNED
+  IN_REPAIR
+  RETIRED
+}
+
+enum DeviceEventType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  TRANSFERRED
+  DOCUMENT_LINKED
+  ACT_CREATED
+  RETIRED
+}
+
+enum DocumentStatus {
+  IN_WORK
+  DONE_D3
+  ERROR
+}
+
+' ============================================
+' CLASSES WITH FULL DETAILS
+' ============================================
+
+class User #FFE4CC {
+  --Attributes--
+  - id: int {PK}
+  - email: String {UK}
+  - password: String
+  - role: Role
+  - createdAt: DateTime
+  --Methods--
+  + getLogs(): List<Log>
+  + getResponsibleDevices(): List<Device>
+  + getCreatedActs(): List<AssetAct>
+  + getDeviceEvents(): List<DeviceEvent>
+}
+
+class Device #E8F8F0 {
+  --Attributes--
+  - id: int {PK}
+  - name: String
+  - inventoryNo: String {UK}
+  - type: String
+  - location: String
+  - status: DeviceLifecycleStatus
+  - notes: String
+  - acquiredAt: DateTime
+  - retiredAt: DateTime?
+  - responsibleUserId: int {FK}
+  - createdAt: DateTime
+  - updatedAt: DateTime
+  --Methods--
+  + getResponsibleUser(): User
+  + getDocuments(): List<Document>
+  + getActs(): List<AssetAct>
+  + getEvents(): List<DeviceEvent>
+  + changeStatus(newStatus): void
+  + assignTo(userId): void
+}
+
+class Document #FFF9E6 {
+  --Attributes--
+  - id: int {PK}
+  - caseNumber: String
+  - type: String
+  - typeId: int {FK}
+  - pages: int
+  - title: String
+  - processNumber: String?
+  - deviceId: int? {FK}
+  - filePath: String
+  - status: DocumentStatus
+  - createdAt: DateTime
+  - updatedAt: DateTime
+  --Methods--
+  + getDevice(): Device
+  + getEvents(): List<DeviceEvent>
+  + updateStatus(newStatus): void
+  + getFilePath(): String
+}
+
+class AssetAct #FFE8E8 {
+  --Attributes--
+  - id: int {PK}
+  - deviceId: int {FK}
+  - createdByUserId: int {FK}
+  - title: String
+  - actType: String
+  - location: String
+  - notes: String
+  - fromResponsibleId: int
+  - toResponsibleId: int
+  - createdAt: DateTime
+  --Methods--
+  + getDevice(): Device
+  + getCreatedBy(): User
+  + getEvents(): List<DeviceEvent>
+  + isTransfer(): boolean
+  + isRetirement(): boolean
+}
+
+class DeviceEvent #E8E8FF {
+  --Attributes--
+  - id: int {PK}
+  - deviceId: int {FK}
+  - actorUserId: int {FK}
+  - type: DeviceEventType
+  - title: String
+  - details: String?
+  - fromStatus: DeviceLifecycleStatus?
+  - toStatus: DeviceLifecycleStatus?
+  - fromResponsibleId: int?
+  - toResponsibleId: int?
+  - documentId: int? {FK}
+  - assetActId: int? {FK}
+  - createdAt: DateTime
+  --Methods--
+  + getDevice(): Device
+  + getActor(): User
+  + getDocument(): Document
+  + getAssetAct(): AssetAct
+  + getDescription(): String
+}
+
+class Log #F0F0F0 {
+  --Attributes--
+  - id: int {PK}
+  - userId: int {FK}
+  - action: String
+  - meta: String?
+  - createdAt: DateTime
+  --Methods--
+  + getUser(): User
+  + getTimestamp(): DateTime
+}
+
+class DocumentType #FAFAFA {
+  --Attributes--
+  - id: int {PK}
+  - name: String {UK}
+  --Methods--
+  + getName(): String
+}
+
+' ============================================
+' RELATIONSHIPS
+' ============================================
+
+User "1" --> "0..*" Device : відповідальна
+User "1" --> "0..*" AssetAct : створює
+User "1" --> "0..*" DeviceEvent : виконує
+User "1" --> "0..*" Log : генерує
+
+Device "1" --> "0..*" Document : містить
+Device "1" --> "0..*" AssetAct : передається
+Device "1" --> "0..*" DeviceEvent : має історію
+
+Document "0..1" --> "1" Device : прив'язана
+Document "1" --> "0..*" DeviceEvent : пов'язана
+
+AssetAct "1" --> "0..*" DeviceEvent : створює
+
+' ============================================
+' NOTES
+' ============================================
+
+note right of User
+  **Користувач системи**
+  • ADMIN: повний доступ
+  • MANAGER: тільки документи
+  • Email унікальний (логін)
+  • Password в bcrypt хеші
+end note
+
+note right of Device
+  **Технічний ресурс**
+  • Статус: IN_STOCK | ASSIGNED
+             | IN_REPAIR | RETIRED
+  • inventoryNo унікальний
+  • Повна історія в DeviceEvent
+  • Прив'язка до користувача
+end note
+
+note right of Document
+  **Електронний документ**
+  • Статус: IN_WORK, DONE_D3, ERROR
+  • Прив'язка до техніки факультативна
+  • filePath - URL PDF на сервері
+  • caseNumber для справ
+end note
+
+note right of AssetAct
+  **Юридичний факт**
+  • Типи: Передача, Списання
+  • МВО: від кого до кого
+  • Автор - хто створив
+  • Генерує DeviceEvent
+end note
+
+note right of DeviceEvent
+  **Подія в журналі**
+  • 7 типів подій
+  • Зберігає старий/новий статус
+  • Зв'язок з документами та актами
+  • Для повного аудиту
+end note
+
+@enduml

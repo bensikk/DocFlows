@@ -18,6 +18,32 @@ function getStatusLabel(status: string, t: (uk: string, en: string) => string) {
   }
 }
 
+function formatDate(value: string, language: string) {
+  return new Date(value).toLocaleString(language === 'en' ? 'en-GB' : 'uk-UA')
+}
+
+function formatEventDetails(details: any, t: (uk: string, en: string) => string) {
+  if (!details) return null
+
+  if (typeof details !== 'string') return String(details)
+
+  try {
+    const parsed = JSON.parse(details)
+    if (parsed && typeof parsed === 'object') {
+      const parts: string[] = []
+      if (parsed.status) parts.push(`${t('Стан', 'Status')}: ${getStatusLabel(parsed.status, t)}`)
+      if (parsed.location) parts.push(`${t('Кабінет', 'Room')}: ${parsed.location}`)
+      if (parsed.notes) parts.push(`${t('Примітка', 'Note')}: ${parsed.notes}`)
+      if (parsed.responsibleUserId) parts.push(`${t('Відповідальний', 'Responsible')}: ${parsed.responsibleUserId}`)
+      return parts.length ? parts.join(' • ') : null
+    }
+  } catch (e) {
+    return details
+  }
+
+  return details
+}
+
 function DeviceForm({ device, users, onDone, onClose }: { device?: any, users: any[], onDone: () => void, onClose?: () => void }){
   const { t } = useT()
   const [name, setName] = useState('')
@@ -130,6 +156,31 @@ function TransferForm({ device, users, onDone, onClose }: { device: any, users: 
   )
 }
 
+function RepairForm({ device, onDone, onClose }: { device: any, onDone: () => void, onClose: () => void }){
+  const { t } = useT()
+  const [notes, setNotes] = useState('')
+
+  async function submit(e: React.FormEvent){
+    e.preventDefault()
+    await api.put(`/devices/${device.id}`, { status: 'IN_REPAIR', notes })
+    onDone()
+    onClose()
+  }
+
+  return (
+    <form onSubmit={submit} className="add-device-form">
+      <h3>{t('Відправити на ремонт', 'Send to repair')}</h3>
+      <div className="muted">{t('Додайте примітки про проблему (необов’язково)', 'Add notes about the issue (optional)')}</div>
+      <label>{t('Примітки', 'Notes')}</label>
+      <textarea value={notes} onChange={(e)=>setNotes(e.target.value)} rows={4} />
+      <div style={{display:'flex', gap:10, marginTop:10}}>
+        <button type="submit" className="btn primary">{t('Підтвердити', 'Confirm')}</button>
+        <button type="button" className="btn" onClick={()=>onClose()}>{t('Скасувати', 'Cancel')}</button>
+      </div>
+    </form>
+  )
+}
+
 function DeviceHistory({ deviceId, onClose }: { deviceId: number, onClose: () => void }) {
   const { t, language } = useT()
   const [device, setDevice] = useState<any | null>(null)
@@ -140,52 +191,58 @@ function DeviceHistory({ deviceId, onClose }: { deviceId: number, onClose: () =>
 
   return (
     <div className="modal" role="dialog">
-      <div className="modal-content" style={{ width: 720, maxWidth: '95vw' }}>
-        <button className="modal-close" onClick={onClose}>✕</button>
+      <div className="modal-content history-modal">
+        <button className="modal-close modal-close-visible" onClick={onClose} aria-label={t('Закрити', 'Close')}>✕</button>
         {device ? (
           <div>
-            <h3>{device.name}</h3>
-            <div className="muted" style={{ marginBottom: 12 }}>{device.inventoryNo} • {getStatusLabel(device.status, t)} • {device.responsibleUser?.email || t('Не призначено', 'Unassigned')}</div>
+            <div className="history-head">
+              <div>
+                <h3 style={{ marginBottom: 6 }}>{device.name}</h3>
+                <div className="muted">{device.inventoryNo} • {device.type} • {device.location}</div>
+              </div>
+              <div className="history-summary">
+                <span className="chip in-work">{getStatusLabel(device.status, t)}</span>
+                <span className="muted">{device.responsibleUser?.email || t('Не призначено', 'Unassigned')}</span>
+              </div>
+            </div>
 
-            <div className="traceability-grid">
+            <div className="history-sections">
               <div>
                 <h4>{t('Історія подій', 'Event history')}</h4>
-                <div className="history-list">
-                  {device.events.map((event: any) => (
-                    <div className="history-item" key={event.id}>
-                      <div style={{ fontWeight: 700 }}>{event.title}</div>
-                      <div className="muted">{new Date(event.createdAt).toLocaleString(language === 'en' ? 'en-GB' : 'uk-UA')}</div>
-                      {event.actor ? <div className="muted">{t('Ініціатор', 'Actor')}: {event.actor.email}</div> : null}
-                      {event.document ? <div className="muted">{t('Документ', 'Document')}: {event.document.title}</div> : null}
-                      {event.assetAct ? <div className="muted">{t('Акт', 'Act')}: {event.assetAct.title}</div> : null}
-                      {event.details ? <div>{event.details}</div> : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h4>{t('Пов’язані документи', 'Linked documents')}</h4>
-                <div className="history-list">
-                  {device.documents.map((document: any) => (
-                    <div className="history-item" key={document.id}>
-                      <div style={{ fontWeight: 700 }}>{document.title}</div>
-                      <div className="muted">{document.type}</div>
-                      <div className="muted">{new Date(document.createdAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'uk-UA')}</div>
-                    </div>
-                  ))}
+                <div className="history-list compact-history-list">
+                  {device.events.map((event: any) => {
+                    const details = formatEventDetails(event.details, t)
+                    return (
+                      <div className="history-item compact-history-item" key={event.id}>
+                        <div className="history-item-top">
+                          <div style={{ fontWeight: 700 }}>{event.title}</div>
+                          <div className="muted">{formatDate(event.createdAt, language)}</div>
+                        </div>
+                        <div className="history-meta-row">
+                          {event.actor ? <span className="history-meta">{t('Ініціатор', 'Actor')}: {event.actor.email}</span> : null}
+                          {event.assetAct ? <span className="history-meta">{t('Акт', 'Act')}: {event.assetAct.title}</span> : null}
+                        </div>
+                        {details ? <div className="history-details">{details}</div> : null}
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
               <div>
                 <h4>{t('Пов’язані акти', 'Linked acts')}</h4>
-                <div className="history-list">
+                <div className="history-list compact-history-list">
                   {device.acts.map((act: any) => (
-                    <div className="history-item" key={act.id}>
-                      <div style={{ fontWeight: 700 }}>{act.title}</div>
-                      <div className="muted">{act.actType}</div>
-                      <div className="muted">{act.createdBy?.email || t('Система', 'System')}</div>
-                      <div className="muted">{new Date(act.createdAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'uk-UA')}</div>
+                    <div className="history-item compact-history-item" key={act.id}>
+                      <div className="history-item-top">
+                        <div style={{ fontWeight: 700 }}>{act.title}</div>
+                        <div className="muted">{formatDate(act.createdAt, language)}</div>
+                      </div>
+                      <div className="history-meta-row">
+                        <span className="history-meta">{act.actType}</span>
+                        <span className="history-meta">{act.createdBy?.email || t('Система', 'System')}</span>
+                      </div>
+                      {act.notes ? <div className="history-details">{act.notes}</div> : null}
                     </div>
                   ))}
                 </div>
@@ -210,6 +267,7 @@ export default function Devices(){
   const [modalDevice, setModalDevice] = useState<any | null | undefined>(undefined)
   const [historyDeviceId, setHistoryDeviceId] = useState<number | null>(null)
   const [transferDevice, setTransferDevice] = useState<any | null>(null)
+  const [repairDevice, setRepairDevice] = useState<any | null>(null)
   const canManageAssets = role === 'ADMIN' || role === 'RESPONSIBLE'
   const canDelete = role === 'ADMIN'
 
@@ -231,6 +289,12 @@ export default function Devices(){
   async function removeDevice(id: string){
     if(!confirm(t('Видалити цю техніку?', 'Delete this device?'))) return
     await api.delete(`/devices/${id}`)
+    load()
+  }
+
+  async function returnToWork(deviceId: number){
+    if(!confirm(t('Повернути пристрій в роботу?', 'Return device to work?'))) return
+    await api.put(`/devices/${deviceId}`, { status: 'ASSIGNED' })
     load()
   }
 
@@ -272,25 +336,31 @@ export default function Devices(){
       <div className="cards-grid">
         {devices.map(d => (
           <div className="device-card card" key={d.id}>
-            <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
               <div className="device-top">
-                <div className="device-avatar">A</div>
+                <div className="device-avatar">{d.name ? d.name[0].toUpperCase() : 'A'}</div>
                 <div>
                   <div style={{fontWeight:700}}>{d.name}</div>
                   <div className="muted">{d.type} • {d.inventoryNo}</div>
                   <div className="muted">{d.location}</div>
-                  <div className="muted">{t('Стан', 'Status')}: {getStatusLabel(d.status, t)}</div>
-                  <div className="muted">{t('Відповідальний', 'Responsible')}: {d.responsibleUser?.email || t('Не призначено', 'Unassigned')}</div>
-                  <div className="muted">{t('Документи', 'Documents')}: {d._count?.documents || 0} • {t('Акти', 'Acts')}: {d._count?.acts || 0} • {t('Події', 'Events')}: {d._count?.events || 0}</div>
+                  <div style={{marginTop:8, display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
+                    <span className={"chip " + (d.status === 'IN_REPAIR' || d.status === 'RETIRED' ? 'error' : 'in-work')}>{getStatusLabel(d.status, t)}</span>
+                    <div className="muted">{t('Відповідальний', 'Responsible')}: {d.responsibleUser?.email || t('Не призначено', 'Unassigned')}</div>
+                  </div>
+                  <div className="muted" style={{marginTop:6}}>{t('Документи', 'Documents')}: {d._count?.documents || 0} • {t('Акти', 'Acts')}: {d._count?.acts || 0} • {t('Події', 'Events')}: {d._count?.events || 0}</div>
                 </div>
               </div>
-              <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap', justifyContent:'flex-end'}}>
+              <div className="card-actions">
                 <button className="btn" onClick={()=>setHistoryDeviceId(d.id)}>{t('Історія', 'History')}</button>
-                {canManageAssets ? <button className="btn" onClick={()=>setTransferDevice(d)}>{t('Передати', 'Transfer')}</button> : null}
-                {canManageAssets ? <button className="btn primary" onClick={()=>setModalDevice(d)}>{t('Ред.', 'Edit')}</button> : null}
-                {canDelete ? <button className="btn danger" onClick={()=>removeDevice(d.id)}>{t('Видал.', 'Delete')}</button> : null}
+                {d.status !== 'IN_REPAIR' ? (
+                  // Variant A: quick send to repair opens modal with notes
+                  canManageAssets ? <button className="btn" onClick={()=>setRepairDevice(d)}>{t('На ремонт', 'To repair')}</button> : null
+                ) : (
+                  // Variant B: quick return to work
+                  canManageAssets ? <button className="btn" onClick={()=>returnToWork(d.id)}>{t('В роботі', 'Return')}</button> : null
+                )}
+                {canManageAssets ? <button className="btn primary" onClick={()=>setModalDevice(d)}>{t('Редагувати', 'Edit')}</button> : null}
+                {canDelete ? <button className="btn danger" onClick={()=>removeDevice(d.id)}>{t('Видалити', 'Delete')}</button> : null}
               </div>
-            </div>
           </div>
         ))}
       </div>
@@ -309,6 +379,15 @@ export default function Devices(){
           <div className="modal-content">
             <button className="modal-close" onClick={()=>setTransferDevice(null)}>✕</button>
             <TransferForm device={transferDevice} users={users} onDone={load} onClose={()=>setTransferDevice(null)} />
+          </div>
+        </div>
+      )}
+
+      {repairDevice && (
+        <div className="modal" role="dialog">
+          <div className="modal-content">
+            <button className="modal-close" onClick={()=>setRepairDevice(null)}>✕</button>
+            <RepairForm device={repairDevice} onDone={load} onClose={()=>setRepairDevice(null)} />
           </div>
         </div>
       )}

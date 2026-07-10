@@ -9,6 +9,7 @@ export default function Documents({ token }: { token: string }) {
   const [filter, setFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [showAdd, setShowAdd] = useState(false)
+  const [showFolderImport, setShowFolderImport] = useState(false)
 
   useEffect(() => { load() }, [statusFilter])
   async function load() {
@@ -18,6 +19,43 @@ export default function Documents({ token }: { token: string }) {
       }
     })
     setDocs(resp.data)
+  }
+
+  async function openDocumentFile(documentId: number, title: string) {
+    try {
+      const doc = docs.find((item) => item.id === documentId)
+      const electronAPI = (window as any).electronAPI
+
+      if (doc?.filePath && electronAPI?.openFilePath) {
+        await electronAPI.openFilePath(doc.filePath)
+        return
+      }
+
+      const response = await api.get(`/documents/${documentId}/file`, { responseType: 'blob' })
+      const blobUrl = window.URL.createObjectURL(response.data)
+      const newWindow = window.open(blobUrl, '_blank', 'noopener,noreferrer')
+      if (!newWindow) window.location.href = blobUrl
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000)
+    } catch (error) {
+      alert(t('Файл не знайдено або не вдалося відкрити.', 'File not found or could not be opened.'))
+      console.error(error)
+    }
+  }
+
+  async function deleteDocument(documentId: number, title: string) {
+    const confirmed = window.confirm(t(
+      `Видалити документ "${title}"? Файл буде також очищено з диска.`,
+      `Delete document "${title}"? The file will also be removed from disk.`
+    ))
+    if (!confirmed) return
+
+    try {
+      await api.delete(`/documents/${documentId}`)
+      await load()
+    } catch (error) {
+      alert(t('Не вдалося видалити документ.', 'Could not delete the document.'))
+      console.error(error)
+    }
   }
 
   const shown = docs.filter(d => {
@@ -35,6 +73,7 @@ export default function Documents({ token }: { token: string }) {
         </div>
         <div>
           <button className="btn primary" onClick={()=>setShowAdd(true)}>+ {t('Додати документ', 'Add document')}</button>
+          <button className="btn" style={{ marginLeft: 8 }} onClick={()=>setShowFolderImport(true)}>{t('Імпорт з папки', 'Import from folder')}</button>
         </div>
       </div>
 
@@ -53,7 +92,7 @@ export default function Documents({ token }: { token: string }) {
 
         <table className="table">
           <thead>
-            <tr><th>{t('Назва документа', 'Document title')}</th><th>{t('Тип', 'Type')}</th><th>{t('Пристрій', 'Device')}</th><th>{t('Дата', 'Date')}</th><th>{t('Сторінок', 'Pages')}</th><th>{t('Статус', 'Status')}</th></tr>
+            <tr><th>{t('Назва документа', 'Document title')}</th><th>{t('Тип', 'Type')}</th><th>{t('Пристрій', 'Device')}</th><th>{t('Дата', 'Date')}</th><th>{t('Сторінок', 'Pages')}</th><th>{t('Статус', 'Status')}</th><th>{t('Файл', 'File')}</th><th>{t('Дії', 'Actions')}</th></tr>
           </thead>
           <tbody>
             {shown.map(d => (
@@ -73,6 +112,16 @@ export default function Documents({ token }: { token: string }) {
                     <option value="ERROR">{t('Помилка', 'Error')}</option>
                   </select>
                 </td>
+                <td>
+                  {d.filePath ? (
+                    <button className="btn" onClick={() => openDocumentFile(d.id, d.title)}>{t('Відкрити', 'Open')}</button>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td>
+                  <button className="btn danger" onClick={() => deleteDocument(d.id, d.title)}>{t('Видалити', 'Delete')}</button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -83,7 +132,16 @@ export default function Documents({ token }: { token: string }) {
         <div className="modal" role="dialog" aria-modal="true">
           <div className="modal-content">
             <button className="modal-close" onClick={()=>setShowAdd(false)}>✕</button>
-            <AddDocument token={token} onCreated={()=>{ setShowAdd(false); load() }} onClose={()=>setShowAdd(false)} />
+            <AddDocument token={token} onCreated={()=>{ setShowAdd(false); load() }} onClose={()=>setShowAdd(false)} mode="manual" />
+          </div>
+        </div>
+      )}
+
+      {showFolderImport && (
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-content">
+            <button className="modal-close" onClick={()=>setShowFolderImport(false)}>✕</button>
+            <AddDocument token={token} onCreated={()=>{ setShowFolderImport(false); load() }} onClose={()=>setShowFolderImport(false)} mode="folder" />
           </div>
         </div>
       )}

@@ -4,7 +4,7 @@ import { setAuthToken } from './api'
 export const AuthContext = createContext({ token: '' , setToken: (t: string | null)=>{}, role: '', user: null as any })
 
 export function AuthProvider({ children }: { children: React.ReactNode }){
-  const [token, setTokenState] = useState<string | null>(localStorage.getItem('token'))
+  const [token, setTokenState] = useState<string | null>(null)
   const [role, setRole] = useState('')
   const [user, setUser] = useState<any>(null)
 
@@ -23,7 +23,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }){
     else { localStorage.removeItem('token'); setAuthToken(undefined); setRole(''); setUser(null) }
   }
 
-  // on mount / token change try to load user info
-  React.useEffect(()=>{ if (token) loadMe() }, [token])
+  // Do not auto-login from localStorage on startup; user must log in explicitly.
   return <AuthContext.Provider value={{ token: token ?? '', setToken: setToken as any, role, user }}>{children}</AuthContext.Provider>
 }

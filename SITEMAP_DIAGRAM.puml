@@ -1,0 +1,36 @@
+@startmindmap
+* 🏠 DocFlow Application
+  * 🔓 Public Pages
+    * Login (Вхід)
+    * Register (Реєстрація)
+  * 👥 Authenticated Pages
+    * Dashboard (Панель)
+      * Overview (Огляд)
+      * Statistics (Статистика)
+    * Documents (Документи)
+      * List (Список)
+      * Add (Додати)
+      * Details (Деталі)
+      * Status (Статус)
+    * Profile (Профіль)
+      * Personal Info (Дані)
+      * Change Password (Пароль)
+    * Settings (Налаштування)
+      * Preferences (Настройки)
+      * Language (Мова)
+  * 🔐 Admin Pages
+    * Devices (Техніка)
+      * List (Список)
+      * Add (Додати)
+      * Details (Деталі)
+      * Transfer (Передача)
+      * Location (Місце)
+    * Acts (Акти)
+      * List (Список)
+      * View (Переглянути)
+      * Export (Експорт)
+    * Reports (Звіти)
+      * Inventory (Інвентаризація)
+      * Generate (Генерація)
+      * Download (Завантаження)
+@endmindmap
